@@ -1,10 +1,46 @@
 import { motion } from "motion/react";
-import { Mail, MapPin, Phone, Send } from "lucide-react";
+import { Mail, MapPin, Phone, Send, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useState } from "react";
 
 export default function Contact() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+
+    const formData = new FormData(e.currentTarget);
+    const data = {
+      name: formData.get("name"),
+      email: formData.get("email"),
+      subject: formData.get("subject"),
+      message: formData.get("message"),
+    };
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) throw new Error("Failed to send message");
+
+      setSubmitted(true);
+    } catch (err) {
+      setError("Something went wrong. Please try again later.");
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <section id="contact" className="py-24 bg-secondary/30">
       <div className="container px-6 mx-auto">
@@ -39,31 +75,57 @@ export default function Contact() {
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            className="p-8 md:p-10 rounded-3xl bg-card border border-border"
+            className="p-8 md:p-10 rounded-3xl bg-card border border-border relative overflow-hidden"
           >
-            <form className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Name</label>
-                  <Input placeholder="John Doe" className="bg-secondary/50 border-none h-12" />
+            {submitted ? (
+              <motion.div 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-col items-center justify-center h-full text-center py-20"
+              >
+                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary mb-6">
+                  <CheckCircle2 size={48} />
+                </div>
+                <h3 className="text-2xl font-bold mb-2">Message Sent!</h3>
+                <p className="text-muted-foreground mb-8">
+                  Thank you for reaching out. I'll get back to you as soon as possible.
+                </p>
+                <Button variant="outline" onClick={() => setSubmitted(false)}>
+                  Send Another Message
+                </Button>
+              </motion.div>
+            ) : (
+              <form className="space-y-6" onSubmit={handleSubmit}>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Name</label>
+                    <Input name="name" required placeholder="John Doe" className="bg-secondary/50 border-none h-12" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Email</label>
+                    <Input name="email" type="email" required placeholder="john@example.com" className="bg-secondary/50 border-none h-12" />
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Email</label>
-                  <Input type="email" placeholder="john@example.com" className="bg-secondary/50 border-none h-12" />
+                  <label className="text-sm font-medium">Subject</label>
+                  <Input name="subject" required placeholder="Project Inquiry" className="bg-secondary/50 border-none h-12" />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Subject</label>
-                <Input placeholder="Project Inquiry" className="bg-secondary/50 border-none h-12" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Message</label>
-                <Textarea placeholder="Tell me about your project..." className="bg-secondary/50 border-none min-h-[150px] resize-none" />
-              </div>
-              <Button className="w-full h-12 rounded-xl text-base font-bold">
-                Send Message <Send className="ml-2 w-4 h-4" />
-              </Button>
-            </form>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Message</label>
+                  <Textarea name="message" required placeholder="Tell me about your project..." className="bg-secondary/50 border-none min-h-[150px] resize-none" />
+                </div>
+                
+                {error && <p className="text-sm text-destructive">{error}</p>}
+
+                <Button disabled={isSubmitting} className="w-full h-12 rounded-xl text-base font-bold">
+                  {isSubmitting ? (
+                    <>Sending... <Loader2 className="ml-2 w-4 h-4 animate-spin" /></>
+                  ) : (
+                    <>Send Message <Send className="ml-2 w-4 h-4" /></>
+                  )}
+                </Button>
+              </form>
+            )}
           </motion.div>
         </div>
       </div>
