@@ -24,14 +24,10 @@ export default function Contact() {
     };
 
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) throw new Error("Failed to send message");
-
+      // simulate network delay for static version
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      console.log("Static Form Submission:", data);
       setSubmitted(true);
     } catch (err) {
       setError("Something went wrong. Please try again later.");
